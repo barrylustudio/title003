@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古今稱謂對照大挑戰（亂數排列版）</title>
+    <style>
+        body { 
+            font-family: 'Microsoft JhengHei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f6; 
+            padding: 30px 20px; 
+            color: #2c3e50;
+            margin: 0;
+        }
+        h1 { 
+            text-align: center; 
+            color: #2c3e50; 
+            font-size: 24pt;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 12pt;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .game-container { 
+            max-width: 950px; 
+            margin: 0 auto; 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05); 
+        }
+        .row { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-bottom: 25px; 
+        }
+        .column { 
+            width: 46%; 
+        }
+        .column-title {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #34495e;
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 2px solid #bdc3c7;
+            padding-bottom: 5px;
+        }
+        .item { 
+            padding: 18px; 
+            margin: 12px 0; 
+            background: #eef2f5; 
+            border: 2px solid #cfd8dc; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            text-align: center; 
+            font-size: 12pt;
+            font-weight: 500;
+            transition: all 0.2s ease; 
+            user-select: none;
+        }
+        .item:hover { 
+            background: #e2e8f0; 
+            border-color: #b0bec5;
+            transform: translateY(-2px);
+        }
+        .selected { 
+            background: #3498db !important; 
+            color: white; 
+            border-color: #2980b9 !important; 
+        }
+        .correct { 
+            background: #2ecc71 !important; 
+            color: white; 
+            border-color: #27ae60 !important; 
+            cursor: default; 
+            transform: none !important;
+            font-weight: bold;
+        }
+        #message { 
+            text-align: center; 
+            font-weight: bold; 
+            margin: 25px 0; 
+            font-size: 14pt; 
+            height: 30px;
+            color: #e67e22; 
+        }
+        .btn-reset { 
+            display: block; 
+            margin: 0 auto; 
+            padding: 12px 30px; 
+            background: #34495e; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 12pt;
+            cursor: pointer; 
+            transition: background 0.2s;
+        }
+        .btn-reset:hover {
+            background: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>古今稱謂對照大挑戰</h1>
+        <div class="subtitle">【亂數排列版】每次打開題目位置都會不一樣喔！<br>請點選左側的古代情境，再點選右側對應的古稱，看看你能否找出現代的意思！</div>
+        
+        <div class="row">
+            <div class="column">
+                <div class="column-title">古代身分與情境 (問題)</div>
+                <div id="left-col-items"></div>
+            </div>
+            <div class="column">
+                <div class="column-title">古代稱呼 (答案)</div>
+                <div id="right-col-items"></div>
+            </div>
+        </div>
+        
+        <div id="message"></div>
+        <button class="btn-reset" onclick="initGame()">再玩一次 (重新洗牌)</button>
+    </div>
+
+    <script>
+        const leftData = [
+            { id: 'A', text: '國君對自己的妻子說話' },
+            { id: 'B', text: '夫人對國君自稱時' },
+            { id: 'C', text: '本國百姓尊稱國君的妻子' },
+            { id: 'D', text: '他國國君稱呼別國的夫人' },
+            { id: 'E', text: '臣子對國君的崇高尊稱' },
+            { id: 'F', text: '尊稱對方的父親' }
+        ];
+
+        const rightData = [
+            { id: '1', text: '夫人', modern: '老婆 / 太太' },
+            { id: '2', text: '小童', modern: '我 / 妻子自稱' },
+            { id: '3', text: '君夫人', modern: '第一夫人 / 總統夫人' },
+            { id: '4', text: '寡小君', modern: '貴國第一夫人' },
+            { id: '5', text: '陛下', modern: '總統閣下 / 國家元首' },
+            { id: '6', text: '令尊', modern: '令尊 (您的父親)' }
+        ];
+
+        const correctMap = { 'A': '1', 'B': '2', 'C': '3', 'D': '4', 'E': '5', 'F': '6' };
+        
+        let selectedLeft = null;
+        let matches = 0;
+
+        // 洗牌函數 (Fisher-Yates Shuffle)
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            const leftContainer = document.getElementById('left-col-items');
+            const rightContainer = document.getElementById('right-col-items');
+            
+            // 清空容器
+            leftContainer.innerHTML = '';
+            rightContainer.innerHTML = '';
+            
+            // 重置狀態
+            selectedLeft = null;
+            matches = 0;
+            document.getElementById('message').innerText = "";
+            document.getElementById('message').style.color = '#e67e22';
+
+            // 複製並洗牌陣列
+            const shuffledLeft = shuffleArray([...leftData]);
+            const shuffledRight = shuffleArray([...rightData]);
+
+            // 建立左側選項
+            shuffledLeft.forEach(data => {
+                const div = document.createElement('div');
+                div.className = 'item left-item';
+                div.dataset.id = data.id;
+                div.innerText = data.text;
+                leftContainer.appendChild(div);
+            });
+
+            // 建立右側選項
+            shuffledRight.forEach(data => {
+                const div = document.createElement('div');
+                div.className = 'item right-item';
+                div.dataset.id = data.id;
+                div.dataset.modern = data.modern;
+                div.innerText = data.text;
+                rightContainer.appendChild(div);
+            });
+
+            // 綁定點擊事件
+            attachEvents();
+        }
+
+        function attachEvents() {
+            document.querySelectorAll('.left-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    if (this.classList.contains('correct')) return;
+                    
+                    document.querySelectorAll('.left-item').forEach(i => {
+                        if (!i.classList.contains('correct')) i.classList.remove('selected');
+                    });
+                    
+                    this.classList.add('selected');
+                    selectedLeft = this.dataset.id;
+                    document.getElementById('message').innerText = "請選擇右邊對應的古代稱呼...";
+                });
+            });
+
+            document.querySelectorAll('.right-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    if (this.classList.contains('correct') || !selectedLeft) return;
+                    
+                    const rightId = this.dataset.id;
+                    
+                    if (correctMap[selectedLeft] === rightId) {
+                        this.classList.add('correct');
+                        this.innerHTML = `<strong>${this.innerText}</strong> ➔ 現代：<span style="color: #fffb00;">${this.dataset.modern}</span>`;
+                        
+                        const leftItem = document.querySelector(`.left-item[data-id="${selectedLeft}"]`);
+                        leftItem.classList.remove('selected');
+                        leftItem.classList.add('correct');
+                        
+                        document.getElementById('message').innerText = "太棒了！視角完全正確！";
+                        matches++;
+                        selectedLeft = null;
+                    } else {
+                        document.getElementById('message').innerText = "哎呀，稱呼對應錯了，再試一次吧！";
+                        document.querySelector(`.left-item[data-id="${selectedLeft}"]`).classList.remove('selected');
+                        selectedLeft = null;
+                    }
+                    
+                    if (matches === 6) {
+                        document.getElementById('message').style.color = '#2ecc71';
+                        document.getElementById('message').innerText = "🎉 恭喜通關！你已經完全掌握古今稱謂的身分與視角了！";
+                    }
+                });
+            });
+        }
+
+        // 頁面載入時初始化遊戲
+        window.onload = initGame;
+    </script>
+</body>
+</html>
